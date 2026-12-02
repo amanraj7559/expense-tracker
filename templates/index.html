@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <p class="eyebrow">PERSONAL FINANCE · MADE SIMPLE</p>
+    <h1>Your money, in focus.</h1>
+    <p class="page-subtitle">A little clarity goes a long way. Here's where your spending stands.</p>
+  </div>
+  <a class="btn primary-action" href="{{ url_for('add') }}">＋ Add expense</a>
+</header>
+
+<div class="cards">
+  <div class="card">
+    <div class="card-top"><div class="label">Total for {{ month_name }}</div><span class="card-icon violet">↗</span></div>
+    <div class="value">₹{{ "%.2f"|format(month_total) }}</div>
+    <div class="card-note">Your monthly spending</div>
+  </div>
+  <div class="card">
+    <div class="card-top"><div class="label">Total of listed expenses</div><span class="card-icon cyan">≋</span></div>
+    <div class="value">₹{{ "%.2f"|format(filtered_total) }}</div>
+    <div class="card-note">Based on your current filters</div>
+  </div>
+</div>
+
+<h2 class="section-title">Find an expense <span>Use category or date to narrow things down</span></h2>
+<form method="get" class="filter">
+  <label>Category
+    <select name="category">
+      <option value="">All</option>
+      {% for c in categories %}
+        <option value="{{ c }}" {% if c == selected_category %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>From <input type="date" name="start" value="{{ start }}"></label>
+  <label>To <input type="date" name="end" value="{{ end }}"></label>
+  <button type="submit">Apply</button>
+  <a class="btn secondary" href="{{ url_for('index') }}">Clear</a>
+</form>
+
+<h2 class="section-title">Recent activity <span>Your recorded expenses, all in one place</span></h2>
+{% if expenses %}
+<div class="expense-tools">
+  <label for="expense-search">Search listed expenses</label>
+  <input id="expense-search" type="search" placeholder="Search category, date, or description" autocomplete="off">
+  <span id="expense-count" aria-live="polite">{{ expenses|length }} expenses</span>
+</div>
+<p id="no-search-results" class="empty" hidden>No listed expenses match your search.</p>
+<div class="table-wrap">
+  <table id="expense-table">
+    <thead>
+      <tr><th>Date</th><th>Category</th><th>Description</th><th class="num">Amount</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for e in expenses %}
+      <tr data-search="{{ e['date'] }} {{ e['category'] }} {{ e['description'] or '' }}">
+        <td>{{ e["date"] }}</td>
+        <td>{{ e["category"] }}</td>
+        <td>{{ e["description"] }}</td>
+        <td class="num">₹{{ "%.2f"|format(e["amount"]) }}</td>
+        <td class="actions">
+          <a href="{{ url_for('edit', expense_id=e['id']) }}">Edit</a>
+          <form method="post" action="{{ url_for('delete', expense_id=e['id']) }}"
+                onsubmit="return confirm('Delete this expense?');">
+            <button class="link danger" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <p class="empty">No expenses found. <a href="{{ url_for('add') }}">Add one</a>.</p>
+{% endif %}
+{% endblock %}

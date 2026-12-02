@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <p class="eyebrow">YOUR SPENDING SNAPSHOT</p>
+    <h1>Dashboard</h1>
+    <p class="page-subtitle">See the patterns, celebrate the progress, plan what comes next.</p>
+  </div>
+</header>
+<form method="get" class="filter" data-auto-submit>
+  <label>Month <input type="month" name="month" value="{{ month }}"></label>
+  <button type="submit">Show</button>
+</form>
+
+<div class="cards">
+  <div class="card"><div class="card-top"><div class="label">Total in {{ month }}</div><span class="card-icon violet">↗</span></div><div class="value">₹{{ "%.2f"|format(summary["total"]) }}</div><div class="card-note">Your selected month</div></div>
+  <div class="card"><div class="card-top"><div class="label">Number of expenses</div><span class="card-icon cyan">#</span></div><div class="value">{{ summary["count"] }}</div><div class="card-note">Entries this month</div></div>
+  <div class="card"><div class="card-top"><div class="label">All-time total</div><span class="card-icon peach">✦</span></div><div class="value">₹{{ "%.2f"|format(all_time) }}</div><div class="card-note">Every expense so far</div></div>
+</div>
+
+<section class="chart-panel">
+<h2 class="section-title">Where your money goes <span>{{ month }} · Select a category to explore</span></h2>
+{% if by_category %}
+  <div class="visualization-grid">
+    <div class="donut-wrap">
+      <svg class="donut-chart" viewBox="0 0 200 200" role="img" aria-labelledby="category-chart-title category-chart-description">
+        <title id="category-chart-title">Monthly spending by category</title>
+        <desc id="category-chart-description">A donut chart showing each category's share of {{ month }} expenses.</desc>
+        <circle class="donut-track" cx="100" cy="100" r="72" pathLength="100"></circle>
+        {% set segments = namespace(offset=0) %}
+        {% for r in by_category %}
+          {% set portion = r["total"] / summary["total"] * 100 %}
+          <circle class="donut-segment" cx="100" cy="100" r="72" pathLength="100"
+                  stroke="{{ chart_colors[loop.index0 % chart_colors|length] }}"
+                  stroke-dasharray="{{ portion }} {{ 100 - portion }}"
+                  stroke-dashoffset="{{ -segments.offset }}">
+            <title>{{ r["category"] }}: ₹{{ "%.2f"|format(r["total"]) }} ({{ "%.1f"|format(portion) }}%)</title>
+          </circle>
+          {% set segments.offset = segments.offset + portion %}
+        {% endfor %}
+        <text class="donut-center-label" x="100" y="94">TOTAL</text>
+        <text class="donut-center-value" x="100" y="116">₹{{ "%.2f"|format(summary["total"]) }}</text>
+      </svg>
+    </div>
+    <div class="chart-legend">
+      {% for r in by_category %}
+        {% set portion = r["total"] / summary["total"] * 100 %}
+        <a class="legend-item" href="{{ url_for('index', category=r['category'], start=month ~ '-01', end=month ~ '-31') }}" title="View {{ r['category'] }} expenses for {{ month }}">
+          <span class="legend-name"><span class="legend-dot" style="--legend-color: {{ chart_colors[loop.index0 % chart_colors|length] }}"></span>{{ r["category"] }}</span>
+          <span class="legend-value">₹{{ "%.2f"|format(r["total"]) }} <small>{{ "%.1f"|format(portion) }}%</small></span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+{% else %}
+  <p class="empty">No expenses in this month.</p>
+{% endif %}
+</section>
+
+<section class="chart-panel">
+<h2 class="section-title">Your spending over time <span>Latest six months · Select a month below to view expenses</span></h2>
+{% if by_month %}
+  <div class="trend-chart-wrap">
+    <svg class="trend-chart" viewBox="0 0 360 190" role="img" aria-labelledby="trend-chart-title trend-chart-description">
+      <title id="trend-chart-title">Monthly expense trend</title>
+      <desc id="trend-chart-description">Monthly totals from {{ by_month[0]["month"] }} to {{ by_month[-1]["month"] }}.</desc>
+      <line class="trend-gridline" x1="30" y1="40" x2="340" y2="40"></line>
+      <line class="trend-gridline" x1="30" y1="88" x2="340" y2="88"></line>
+      <line class="trend-gridline" x1="30" y1="136" x2="340" y2="136"></line>
+      <polyline class="trend-line" points="{% for r in by_month %}{{ 35 + loop.index0 * 58 }},{{ 136 - (r['total'] / max_month * 96) }}{% if not loop.last %} {% endif %}{% endfor %}"></polyline>
+      {% for r in by_month %}
+        {% set x = 35 + loop.index0 * 58 %}
+        {% set y = 136 - (r["total"] / max_month * 96) %}
+        <circle class="trend-point" cx="{{ x }}" cy="{{ y }}" r="4">
+          <title>{{ r["month"] }}: ₹{{ "%.2f"|format(r["total"]) }}</title>
+        </circle>
+        <text class="trend-month" x="{{ x }}" y="158">{{ r["month"] }}</text>
+      {% endfor %}
+    </svg>
+  </div>
+  {% for r in by_month %}
+  <a class="bar-row breakdown-link" href="{{ url_for('index', start=r['month'] ~ '-01', end=r['month'] ~ '-31') }}" title="View expenses for {{ r['month'] }}">
+    <span class="bar-label">{{ r["month"] }}</span>
+    <span class="bar-track"><span class="bar alt" style="width: {{ (r['total'] / max_month * 100)|round(1) }}%"></span></span>
+    <span class="bar-value">₹{{ "%.2f"|format(r["total"]) }}</span>
+  </a>
+  {% endfor %}
+{% else %}
+  <p class="empty">No data yet.</p>
+{% endif %}
+</section>
+{% endblock %}
